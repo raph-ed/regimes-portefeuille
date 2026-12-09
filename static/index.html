@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Régimes &amp; Portefeuille — Analyse de marchés &amp; allocation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <script src="/static/vendor/plotly.min.js" defer></script>
+  <script src="/static/js/i18n.js" defer></script>
+  <script src="/static/js/charts.js" defer></script>
+  <script src="/static/js/explainer.js" defer></script>
+  <script src="/static/js/assistant.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <!-- barre superieure epuree a 5 onglets et bouton assistant ia -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" id="btn-toggle-sidebar" aria-label="Toggle parameters" title="[">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span data-i18n="app_brand">Régimes &amp; Portefeuille</span>
+      </div>
+      <nav class="nav-tabs" id="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-view="regimes" data-i18n="nav_regimes">Régimes ML</button>
+        <button class="nav-tab" data-view="portfolio" data-i18n="nav_portfolio">Portefeuille</button>
+        <button class="nav-tab" data-view="backtest" data-i18n="nav_backtest">Backtest</button>
+        <button class="nav-tab" data-view="hedging" data-i18n="nav_hedging">Options &amp; Stress</button>
+        <button class="nav-tab" data-view="methodology" data-i18n="nav_methodology">Méthodologie</button>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <div class="feed-badge" id="feed-badge">
+        <span class="feed-dot"></span>
+        <span id="feed-badge-text">—</span>
+      </div>
+      <button class="btn btn-ai" id="btn-toggle-ai" title="]">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M8 1.8 9.6 6.4 14.2 8 9.6 9.6 8 14.2 6.4 9.6 1.8 8 6.4 6.4 8 1.8Z" stroke-linejoin="round"/>
+        </svg>
+        <span data-i18n="btn_ai">Assistant IA</span>
+      </button>
+      <div class="seg-group" id="lang-switch">
+        <button class="seg-btn active" data-lang="FR">FR</button>
+        <button class="seg-btn" data-lang="EN">EN</button>
+      </div>
+      <button class="icon-btn" id="btn-theme" aria-label="Toggle theme">
+        <svg id="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M13.5 9.8A5.8 5.8 0 0 1 6.2 2.5a5.8 5.8 0 1 0 7.3 7.3Z" stroke-linejoin="round"/>
+        </svg>
+        <svg id="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none">
+          <circle cx="8" cy="8" r="3"/>
+          <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="progress-bar" id="progress-bar"></div>
+
+  <!-- coquille principale : rail parametres allege + espace de travail -->
+  <div class="shell" id="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-scroll">
+        <!-- flux et date de depart -->
+        <div class="param-group">
+          <div class="param-label"><span data-i18n="param_feed">Flux &amp; Horizon</span></div>
+          <div class="seg-group" id="source-switch" style="width:100%">
+            <button class="seg-btn active" data-demo="false" style="flex:1" data-i18n="src_live">Yahoo Finance</button>
+            <button class="seg-btn" data-demo="true" style="flex:1" data-i18n="src_demo">Markov Sim</button>
+          </div>
+          <input class="field-input mono" type="date" id="input-start-date" value="2023-01-01" />
+          <div class="quick-dates" id="quick-dates">
+            <button type="button" data-years="1">1A</button>
+            <button type="button" data-years="2">2A</button>
+            <button type="button" data-years="3">3A</button>
+            <button type="button" data-years="5">5A</button>
+          </div>
+        </div>
+
+        <!-- selection des actifs -->
+        <div class="param-group">
+          <div class="param-label">
+            <span data-i18n="param_universe">Univers multi-actifs</span>
+            <span class="param-val" id="universe-count">7</span>
+          </div>
+          <div class="ticker-grid" id="ticker-grid"></div>
+        </div>
+
+        <!-- moteur ml et optimiseur principal -->
+        <div class="param-group">
+          <div class="param-label"><span data-i18n="param_ml">Moteur Machine Learning</span></div>
+          <select class="field-select" id="select-model">
+            <option value="ensemble">Calibrated Ensemble (GB + ET + L2)</option>
+            <option value="gb">Stochastic Gradient Boosting</option>
+            <option value="rf">Random Forest (Depth 5)</option>
+            <option value="et">Extra Trees (Depth 5)</option>
+            <option value="logreg">Logistic Regression (L2)</option>
+          </select>
+
+          <div class="param-label" style="margin-top:6px"><span data-i18n="param_opt">Optimiseur principal</span></div>
+          <select class="field-select" id="select-optimizer">
+            <option value="adaptive">Adaptatif (BL-ML + HRP + CVaR)</option>
+            <option value="hrp">HRP — Hierarchical Risk Parity</option>
+            <option value="bl_ml">Black-Litterman (Dual Mom. + ML)</option>
+            <option value="min_cvar">Min-CVaR (Regime Weighted LP)</option>
+            <option value="erc">ERC — Equal Risk Contribution</option>
+            <option value="markowitz">Markowitz Robust (LW + L2)</option>
+          </select>
+        </div>
+
+        <!-- accordeon unique de reglages avances replie par defaut -->
+        <div class="param-group">
+          <details class="adv-box" id="adv-settings">
+            <summary>
+              <span data-i18n="param_adv">Réglages avancés</span>
+              <span class="adv-summary-val mono" id="adv-summary-val">35% · VT · 15bps</span>
+            </summary>
+            <div class="adv-body">
+              <div class="param-label">
+                <span data-i18n="param_cap">Plafond par actif</span>
+                <span class="param-val" id="val-max-weight">35%</span>
+              </div>
+              <input class="range-slider" type="range" id="input-max-weight" min="20" max="80" step="5" value="35" />
+
+              <label class="toggle-line">
+                <span data-i18n="param_vol_target">Volatility targeting continu</span>
+                <input type="checkbox" id="check-vol-target" checked />
+              </label>
+
+              <div class="field-row-2">
+                <div>
+                  <div class="param-label" style="margin-bottom:4px"><span data-i18n="param_fee">Frais (bps)</span></div>
+                  <input class="field-input mono" type="number" id="input-fee-bps" min="0" max="50" value="10" />
+                </div>
+                <div>
+                  <div class="param-label" style="margin-bottom:4px"><span data-i18n="param_slip">Slippage (bps)</span></div>
+                  <input class="field-input mono" type="number" id="input-slip-bps" min="0" max="50" value="5" />
+                </div>
+              </div>
+
+              <div class="adv-divider"></div>
+              <div class="param-label">
+                <span data-i18n="param_otm">Put OTM</span>
+                <span class="param-val" id="val-otm">5%</span>
+              </div>
+              <input class="range-slider" type="range" id="input-otm" min="2" max="12" step="1" value="5" />
+
+              <div class="param-label">
+                <span data-i18n="param_mat">Maturité Put (jours)</span>
+                <span class="param-val" id="val-mat">30j</span>
+              </div>
+              <input class="range-slider" type="range" id="input-mat" min="14" max="63" step="7" value="30" />
+
+              <div class="adv-divider"></div>
+              <button class="link-btn" type="button" id="btn-clear-cache" style="align-self:flex-start" data-i18n="btn_clear_cache">Vider le cache local</button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-primary run-btn" id="btn-run">
+          <span data-i18n="btn_run">Exécuter l'analyse</span>
+          <span class="kbd">⌘↵</span>
+        </button>
+        <div class="sidebar-meta">
+          <span id="telemetry-text">—</span>
+          <span class="muted">1–5 · ] IA</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- espace principal a 5 vues rangees avec guide simple en fin de chaque page -->
+    <main class="workspace" id="workspace">
+      <div class="workspace-inner">
+        <div class="notice-bar" id="clamped-notice"></div>
+
+        <!-- vue 1 : detection de regimes ml -->
+        <section class="view active" id="view-regimes">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title" data-i18n="v1_title">Détection de régimes de marché</h1>
+              <p class="view-subtitle" id="v1-subtitle">—</p>
+            </div>
+          </div>
+
+          <div class="kpi-strip" id="kpi-regimes"></div>
+
+          <div class="grid-row grid-175-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_regime_chart">SPY, régimes NBER &amp; probabilités calibrées</h2>
+                  <p class="card-sub" data-i18n="c_regime_sub">Walk-Forward expansif purgé (20j horizon + 5j embargo), live tail isolé</p>
+                </div>
+                <div class="seg-group" id="regime-zoom">
+                  <button class="seg-btn" data-months="6">6M</button>
+                  <button class="seg-btn" data-months="12">1A</button>
+                  <button class="seg-btn" data-months="24">2A</button>
+                  <button class="seg-btn active" data-months="0" data-i18n="zoom_all">Tout</button>
+                </div>
+              </div>
+              <div class="card-body"><div class="chart-box chart-lg" id="chart-regimes"></div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_feat_imp">Importance des facteurs (MDA OOS)</h2>
+                  <p class="card-sub" data-i18n="c_feat_sub">Dégradation moyenne du Log-Loss par permutation hors-échantillon</p>
+                </div>
+              </div>
+              <div class="card-body"><div class="chart-box chart-lg" id="chart-feat-imp"></div></div>
+            </div>
+          </div>
+
+          <div class="grid-row grid-1-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_calib">Calibration &amp; scores hors-échantillon</h2>
+                  <p class="card-sub" id="calib-sub">—</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="ml-scores-table"></div>
+                <div class="chart-box chart-xs" id="chart-calib" style="margin-top:10px"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_matrices">Matrices du modèle</h2>
+                  <p class="card-sub" data-i18n="c_matrices_sub">Précision hors-échantillon et persistance de Markov</p>
+                </div>
+                <div class="seg-group" data-tabgroup="reg-matrices">
+                  <button class="seg-btn active" data-tab="pane-confusion" data-i18n="tab_confusion">Confusion (3×3)</button>
+                  <button class="seg-btn" data-tab="pane-transition" data-i18n="tab_transition">Transitions Markov</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="tab-pane active" data-tabgroup="reg-matrices" id="pane-confusion">
+                  <div id="confusion-matrix-box"></div>
+                </div>
+                <div class="tab-pane" data-tabgroup="reg-matrices" id="pane-transition">
+                  <div id="transition-matrix-box"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="explain-slot" id="explain-regimes"></div>
+        </section>
+
+        <!-- vue 2 : optimisation de portefeuille -->
+        <section class="view" id="view-portfolio">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title" data-i18n="v2_title">Optimisation &amp; Allocation multi-actifs</h1>
+              <p class="view-subtitle" id="v2-subtitle" data-i18n="v2_sub">Comparaison instantanée du méta-moteur adaptatif et des 5 moteurs institutionnels</p>
+            </div>
+            <div class="view-controls">
+              <span class="status-pill" id="stock-bond-pill">—</span>
+              <div class="seg-group" id="port-opt-switch">
+                <button class="seg-btn active" data-opt="adaptive" data-i18n="opt_adaptive_short">Adaptatif</button>
+                <button class="seg-btn" data-opt="hrp">HRP</button>
+                <button class="seg-btn" data-opt="bl_ml">BL-ML</button>
+                <button class="seg-btn" data-opt="min_cvar">Min-CVaR</button>
+                <button class="seg-btn" data-opt="erc">ERC</button>
+                <button class="seg-btn" data-opt="markowitz">Markowitz</button>
+              </div>
+              <div class="seg-group" id="port-mode-switch">
+                <button class="seg-btn active" data-mode="dynamic" data-i18n="mode_dynamic">Dynamique</button>
+                <button class="seg-btn" data-mode="static" data-i18n="mode_static">Statique</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-strip cols-4" id="kpi-portfolio"></div>
+
+          <div class="grid-row grid-135-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_frontier">Frontière efficiente (Ledoit-Wolf)</h2>
+                  <p class="card-sub" data-i18n="c_frontier_sub">Positionnement des 5 optimiseurs et des actifs individuels</p>
+                </div>
+              </div>
+              <div class="card-body"><div class="chart-box chart-md" id="chart-frontier"></div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_cap_alloc">Capital &amp; Allocations</h2>
+                  <p class="card-sub" id="risk-contrib-sub">—</p>
+                </div>
+                <div class="seg-group" data-tabgroup="port-charts">
+                  <button class="seg-btn active" data-tab="pane-risk-contrib" data-i18n="tab_cap_risk">Capital vs Risque</button>
+                  <button class="seg-btn" data-tab="pane-alloc-cmp" data-i18n="tab_cmp_5">Comparer 5 moteurs</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="tab-pane active" data-tabgroup="port-charts" id="pane-risk-contrib">
+                  <div class="chart-box chart-md" id="chart-risk-contrib"></div>
+                </div>
+                <div class="tab-pane" data-tabgroup="port-charts" id="pane-alloc-cmp">
+                  <div class="chart-box chart-md" id="chart-alloc-compare"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="c_port_details">Analyses détaillées du portefeuille</h2>
+                <p class="card-sub" id="bl-meta-sub">—</p>
+              </div>
+              <div class="card-actions">
+                <div class="seg-group" data-tabgroup="port-details">
+                  <button class="seg-btn active" data-tab="pane-alloc-table" data-i18n="tab_alloc_tbl">Tableau 5 moteurs</button>
+                  <button class="seg-btn" data-tab="pane-bl-views" data-i18n="tab_bl_views">Vues Black-Litterman</button>
+                  <button class="seg-btn" data-tab="pane-corr" data-i18n="tab_corr">Corrélations</button>
+                </div>
+                <button class="btn btn-sm" id="btn-export-alloc">CSV</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="tab-pane active table-wrap" data-tabgroup="port-details" id="pane-alloc-table">
+                <div id="alloc-table-box"></div>
+              </div>
+              <div class="tab-pane table-wrap" data-tabgroup="port-details" id="pane-bl-views">
+                <div id="bl-table-box"></div>
+              </div>
+              <div class="tab-pane" data-tabgroup="port-details" id="pane-corr">
+                <div class="corr-center"><div class="chart-box chart-sm" id="chart-corr"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="explain-slot" id="explain-portfolio"></div>
+        </section>
+
+        <!-- vue 3 : backtest institutionnel -->
+        <section class="view" id="view-backtest">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title" data-i18n="v3_title">Backtest institutionnel causal</h1>
+              <p class="view-subtitle" id="v3-subtitle">—</p>
+            </div>
+          </div>
+
+          <div class="kpi-strip" id="kpi-backtest"></div>
+
+          <div class="card" style="margin-bottom:var(--gap-grid)">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="c_bt_wealth">Trajectoire de richesse (Base 100) &amp; Drawdown sous l'eau</h2>
+                <p class="card-sub" data-i18n="c_bt_wealth_sub">Rebalancement causal strict (données ≤ t-1), drift quotidien exact et frictions nettes</p>
+              </div>
+              <div class="seg-group" id="bt-scale-switch">
+                <button class="seg-btn active" data-scale="linear" data-i18n="scale_lin">Linéaire</button>
+                <button class="seg-btn" data-scale="log">Log</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-toolbar" id="bt-series-pills"></div>
+              <div class="chart-box chart-lg" id="chart-backtest"></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:var(--gap-grid)">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="c_bt_table">Tableau comparatif &amp; validation statistique (PSR / DSR)</h2>
+                <p class="card-sub" id="bt-dsr-sub">—</p>
+              </div>
+              <button class="btn btn-sm" id="btn-export-bt">CSV</button>
+            </div>
+            <div class="card-body table-wrap" id="bt-table-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="c_bt_stability">Stabilité &amp; Coûts dans le temps</h2>
+                <p class="card-sub" data-i18n="c_bt_stability_sub">Suivi du Sharpe glissant et de l'impact cumulé des frais</p>
+              </div>
+              <div class="seg-group" data-tabgroup="bt-diag">
+                <button class="seg-btn active" data-tab="pane-roll-sharpe" data-i18n="tab_roll_sharpe">Sharpe glissant (63j)</button>
+                <button class="seg-btn" data-tab="pane-turnover" data-i18n="tab_turnover">Turnover &amp; Frictions</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="tab-pane active" data-tabgroup="bt-diag" id="pane-roll-sharpe">
+                <div class="chart-box chart-sm" id="chart-roll-sharpe"></div>
+              </div>
+              <div class="tab-pane" data-tabgroup="bt-diag" id="pane-turnover">
+                <div class="chart-box chart-sm" id="chart-turnover"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="explain-slot" id="explain-backtest"></div>
+        </section>
+
+        <!-- vue 4 : options black-scholes-merton & stress-test -->
+        <section class="view" id="view-hedging">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title" data-i18n="v4_title">Options Black-Scholes-Merton &amp; Risque Extrême</h1>
+              <p class="view-subtitle" data-i18n="v4_sub">Couverture Put auto-financée avec skew implicite, Monte Carlo markovien Student-t et stress macro</p>
+            </div>
+            <div class="view-controls">
+              <span class="status-pill" id="hedge-status-pill">—</span>
+            </div>
+          </div>
+
+          <div class="kpi-strip" id="kpi-greeks"></div>
+
+          <div class="grid-row grid-135-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_opt_sim">Portefeuille couvert Put BSM-Skew vs SPY brut</h2>
+                  <p class="card-sub" id="opt-sim-sub">—</p>
+                </div>
+              </div>
+              <div class="card-body"><div class="chart-box chart-md" id="chart-opt-sim"></div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_opt_payoff">Convexité &amp; sensibilité Spot × Volatilité</h2>
+                  <p class="card-sub" data-i18n="c_opt_payoff_sub">Repricing BSM avec dividende continu q et skew OTM</p>
+                </div>
+                <div class="seg-group" id="payoff-mode-switch">
+                  <button class="seg-btn active" data-pmode="payoff" data-i18n="mode_payoff">Payoff</button>
+                  <button class="seg-btn" data-pmode="surface" data-i18n="mode_surface">Surface</button>
+                </div>
+              </div>
+              <div class="card-body"><div class="chart-box chart-md" id="chart-payoff"></div></div>
+            </div>
+          </div>
+
+          <div class="grid-row grid-125-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_mc_fan">Monte Carlo markovien Student-t (63j, 3 000 trajectoires)</h2>
+                  <p class="card-sub" id="mc-fan-sub">—</p>
+                </div>
+                <div class="seg-group" id="mc-view-switch">
+                  <button class="seg-btn active" data-mcv="fan" data-i18n="mode_fan">Fan Chart</button>
+                  <button class="seg-btn" data-mcv="dist" data-i18n="mode_dist">Distribution VaR</button>
+                </div>
+              </div>
+              <div class="card-body"><div class="chart-box chart-md" id="chart-mc"></div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="c_stress_panel">Stress macro &amp; Risque CVaR</h2>
+                  <p class="card-sub" id="her-sub">—</p>
+                </div>
+                <div class="seg-group" data-tabgroup="stress-tabs">
+                  <button class="seg-btn active" data-tab="pane-macro" data-i18n="tab_macro">Scénarios macro</button>
+                  <button class="seg-btn" data-tab="pane-euler" data-i18n="tab_euler">Euler CVaR</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="tab-pane active table-wrap" data-tabgroup="stress-tabs" id="pane-macro">
+                  <div id="stress-macro-box"></div>
+                </div>
+                <div class="tab-pane table-wrap" data-tabgroup="stress-tabs" id="pane-euler">
+                  <div id="euler-cvar-box"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="explain-slot" id="explain-hedging"></div>
+        </section>
+
+        <!-- vue 5 : methodologie & gouvernance -->
+        <section class="view" id="view-methodology">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title" data-i18n="v6_title">Méthodologie quantitative &amp; Gouvernance</h1>
+              <p class="view-subtitle" data-i18n="v6_sub">Architecture mathématique, garanties anti-look-ahead et limites académiques</p>
+            </div>
+          </div>
+          <div class="metho-layout" id="methodology-content"></div>
+          <div class="explain-slot" id="explain-methodology"></div>
+        </section>
+      </div>
+
+      <!-- pied de page reglementaire discret -->
+      <footer class="footer">
+        <span data-i18n="legal_disclaimer">Avertissement réglementaire (AMF / SEC) : outil de recherche quantitative à usage strictement analytique et pédagogique. Ne constitue pas un conseil en investissement.</span>
+        <span class="mono" id="footer-run-info">—</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- onglet lateral discret ancre sur le bord droit pour ouvrir l'assistant ia -->
+  <button class="ai-side-tab" id="ai-side-tab" type="button" aria-controls="ai-drawer" aria-expanded="false" title="]">
+    <span class="ai-side-dot" id="ai-side-dot" aria-hidden="true"></span>
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M8 1.8 9.6 6.4 14.2 8 9.6 9.6 8 14.2 6.4 9.6 1.8 8 6.4 6.4 8 1.8Z" stroke-linejoin="round"/>
+    </svg>
+    <span class="ai-side-label" data-i18n="btn_ai">Assistant IA</span>
+    <span class="ai-side-chevron" aria-hidden="true">‹</span>
+  </button>
+
+  <!-- tiroir lateral droit assistant ia gemini securise -->
+  <aside class="ai-drawer" id="ai-drawer" aria-hidden="true">
+    <div class="ai-header">
+      <div>
+        <div class="ai-title" data-i18n="ai_title">Assistant IA</div>
+        <div class="ai-context-badge" id="ai-context-badge">—</div>
+      </div>
+      <div class="ai-header-actions">
+        <span class="ai-quota-pill mono" id="ai-quota-badge">—</span>
+        <button class="icon-btn" id="btn-ai-clear" type="button" title="Reset">↺</button>
+        <button class="icon-btn" id="btn-ai-close" type="button" title="Esc">×</button>
+      </div>
+    </div>
+    <div class="ai-model-bar">
+      <span id="ai-status-label">—</span>
+      <select id="ai-model-select" aria-label="Gemini model"></select>
+    </div>
+    <div class="ai-messages" id="ai-messages"></div>
+    <div class="ai-footer">
+      <div class="ai-suggestions" id="ai-suggestions"></div>
+      <form class="ai-form" id="ai-form">
+        <textarea class="ai-input" id="ai-input" rows="1" maxlength="1200" placeholder="Posez une question sur les chiffres affichés…"></textarea>
+        <button class="btn btn-primary btn-sm" id="btn-ai-send" type="submit" data-i18n="ai_send">Envoyer</button>
+      </form>
+      <p class="ai-note" data-i18n="ai_note">Contexte basé sur vos résultats · Clé API sécurisée côté serveur · Pas de conseil financier.</p>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+</body>
+</html>

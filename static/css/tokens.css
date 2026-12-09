@@ -1,0 +1,73 @@
+/* tokens visuels du theme clair papier-ardoise et du theme sombre ardoise mat */
+:root {
+  /* surfaces et structure claire */
+  --bg-canvas: #F6F5F1;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFEDE7;
+  --bg-inset: #E9E6DE;
+  --border-hairline: #E2DFD7;
+  --border-strong: #C7C2B6;
+
+  /* encre et hierarchie de texte */
+  --text-primary: #14171A;
+  --text-secondary: #47515C;
+  --text-muted: #6C7682;
+  --text-inverse: #FFFFFF;
+
+  /* accent institutionnel bleu prussien */
+  --accent-primary: #1B435D;
+  --accent-primary-hover: #133145;
+  --accent-soft: #EBF1F5;
+  --accent-border: #B9CEDC;
+
+  /* semantique financiere desaturee */
+  --sem-bull: #166534;
+  --sem-bull-bg: #EAF3EE;
+  --sem-neutral: #2B5B84;
+  --sem-bear: #A61C2B;
+  --sem-bear-bg: #FAECEE;
+  --sem-warn: #9A5B13;
+
+  /* familles typographiques avec fallbacks locaux haute lisibilite */
+  --font-serif: 'Newsreader', 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'IBM Plex Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* geometrie et dimensions aerees */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --shadow-popover: 0 6px 22px rgba(20, 23, 26, 0.10), 0 1px 3px rgba(20, 23, 26, 0.05);
+  --topbar-h: 54px;
+  --sidebar-w: 276px;
+  --gap-grid: 20px;
+}
+
+/* theme sombre ardoise mat sans neon ni halo */
+[data-theme="dark"] {
+  --bg-canvas: #0E1116;
+  --bg-surface: #151921;
+  --bg-subtle: #1B212B;
+  --bg-inset: #10141B;
+  --border-hairline: #252C38;
+  --border-strong: #384252;
+
+  --text-primary: #E8ECF1;
+  --text-secondary: #9CA6B4;
+  --text-muted: #727E8F;
+  --text-inverse: #0E1116;
+
+  --accent-primary: #6BA3CE;
+  --accent-primary-hover: #82B4DB;
+  --accent-soft: rgba(107, 163, 206, 0.14);
+  --accent-border: rgba(107, 163, 206, 0.34);
+
+  --sem-bull: #4FA375;
+  --sem-bull-bg: rgba(79, 163, 117, 0.14);
+  --sem-neutral: #6BA3CE;
+  --sem-bear: #D46570;
+  --sem-bear-bg: rgba(212, 101, 112, 0.14);
+  --sem-warn: #CE934B;
+
+  --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.48);
+}

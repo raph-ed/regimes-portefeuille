@@ -1,0 +1,24 @@
+# blueprint render gratuit sans carte bancaire (512 mo ram securise avec 1 calcul simultane)
+services:
+  - type: web
+    name: regimes-portefeuille
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 run.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_HOST
+        value: "0.0.0.0"
+      - key: APP_ALLOW_REMOTE_CORS
+        value: "1"
+      - key: APP_TRUST_PROXY_HEADERS
+        value: "1"
+      - key: APP_DAILY_GLOBAL_LIMIT
+        value: "100"
+      - key: APP_MAX_CONCURRENT_RUNS
+        value: "1"
+      - key: GEMINI_API_KEY
+        sync: false
